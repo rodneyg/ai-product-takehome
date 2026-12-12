@@ -1,32 +1,19 @@
-# Take-home
+# Call It: a Beat The Odds prediction ledger
 
-Status: scaffold only. Product work starts when the two-hour timebox starts.
+**Who it's for:** people who argue about the near future (AI, agents, startups, markets, sports business) and want to know who is actually right. I co-host *Beat The Odds*, a weekly show about the near future and the people pushing it forward. Every episode we make calls. Nobody keeps score. This app keeps score.
 
-## Stack
-- TypeScript (the brief allows Rust or TypeScript, pick one)
-- Next.js (App Router) + Tailwind CSS
-- Hosting: Vercel
-- Auth and data: to be chosen at the start of the timebox (real sign up and sign in is required, no demo logins)
+**Core loop:** post a question about the near future, put a probability on it, and when it resolves see whether you beat the odds: your accuracy (Brier score) against the crowd's on the same questions.
 
-## What currently works
-- TBD
+## Timebox
 
-## What is incomplete
-- TBD
+Two hours, started Sat Dec 12, 2026, 6:37 PM ET. Commits are the clock.
 
-## Run locally
-```bash
-npm install
-cp .env.example .env.local   # fill in values when they exist
-npm run dev                  # http://localhost:3000
-```
+## Plan
 
-## Deploy
-Pushes to `main` deploy on Vercel.
+1. Real auth: email + password sign up and sign in (scrypt hashes, server-side sessions in Postgres, httpOnly cookie).
+2. Questions: create, browse by category, open / closed / resolved states.
+3. Calls: put a 1 to 99% probability on any open question, revise it until it closes.
+4. Resolve: the question's author resolves YES or NO after it closes.
+5. Scoring: Brier score, crowd Brier, "beat the odds" margin, calibration buckets, leaderboard.
 
-## Submission checklist
-- [ ] Public GitHub repo (this one, flipped to public)
-- [ ] Deployed link
-- [ ] 5 minute demo video (own voice, unlisted YouTube or Loom)
-- [ ] Private contributions turned on in GitHub profile settings
-- [ ] Short note: what works, what is incomplete, how to run
+Status, run notes and cuts are filled in below as the work lands.
