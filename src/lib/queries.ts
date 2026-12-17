@@ -55,7 +55,6 @@ export async function callsFor(questionId: string): Promise<CallRow[]> {
   `) as CallRow[];
 }
 
-/** Every call on every resolved question; the scoring engine needs all of them to build the crowd. */
 export async function resolvedCalls(): Promise<ResolvedCall[]> {
   const rows = (await sql()`
     select c.user_id, u.display_name, c.question_id, c.probability, q.outcome
@@ -64,7 +63,13 @@ export async function resolvedCalls(): Promise<ResolvedCall[]> {
     join users u on u.id = c.user_id
     where q.outcome is not null
   `) as { user_id: string; display_name: string; question_id: string; probability: number; outcome: boolean }[];
-  return rows.map((r) => ({ userId: r.user_id, displayName: r.display_name, questionId: r.question_id, probability: r.probability, outcome: r.outcome }));
+  return rows.map((r) => ({
+    userId: r.user_id,
+    displayName: r.display_name,
+    questionId: r.question_id,
+    probability: r.probability,
+    outcome: r.outcome,
+  }));
 }
 
 export type MyCallRow = { question_id: string; title: string; category: string; probability: number; reasoning: string; closes_at: string; outcome: boolean | null };

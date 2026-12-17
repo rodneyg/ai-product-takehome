@@ -32,7 +32,6 @@ export async function createQuestion(form: FormData) {
     values (${user.id}, ${v.value.title}, ${v.value.details}, ${v.value.category}, ${v.value.closesAt.toISOString()})
     returning id
   `) as { id: string }[];
-  // The author's opening call is optional but encouraged: you should have skin in your own question.
   const p = String(form.get("probability") ?? "").trim();
   if (p) {
     const pv = validateProbability(p);
@@ -84,7 +83,7 @@ export async function resolveQuestion(form: FormData) {
   if (q.outcome !== null) fail(path, "Already resolved.");
   const raw = String(form.get("outcome") ?? "");
   if (raw !== "yes" && raw !== "no") fail(path, "Pick YES or NO.");
-  // Resolving early also closes it, so nobody can call after the answer is known.
+  // Pull closes_at forward so an early resolution locks out new calls.
   await sql()`
     update questions set outcome = ${raw === "yes"}, resolved_at = now(), closes_at = least(closes_at, now())
     where id = ${id} and outcome is null

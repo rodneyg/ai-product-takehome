@@ -1,9 +1,9 @@
-// Seeds starter questions so a new visitor has something to call right away.
-// They have no author, so they stay open until their close date. Safe to re-run.
-// Usage: node --env-file=.env.local scripts/seed.mjs
+// No author, so nobody can resolve these early. Safe to re-run.
 import { neon } from "@neondatabase/serverless";
 
-const sql = neon(process.env.DATABASE_URL);
+const url = process.env.DATABASE_URL;
+if (!url) throw new Error("DATABASE_URL is not set");
+const sql = neon(url);
 const starters = [
   ["AI & agents", "Will an AI agent be credited as a named author on a peer-reviewed paper in Nature or Science before 2028?", "2027-12-31"],
   ["AI & agents", "Will a major US airline let customers fully rebook a cancelled flight through an AI agent with no human, before July 2027?", "2027-06-30"],

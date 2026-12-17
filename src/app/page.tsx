@@ -20,7 +20,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const rows = all
     .map((q) => ({ ...q, status: questionStatus(q, now) }))
     .filter((q) => (status === "all" ? true : q.status === status) && (!cat || q.category === cat))
-    .sort((a, b) => (status === "open" ? new Date(a.closes_at).getTime() - new Date(b.closes_at).getTime() : new Date(b.created_at).getTime() - new Date(a.created_at).getTime()));
+    .sort((a, b) => {
+      if (status === "open") return new Date(a.closes_at).getTime() - new Date(b.closes_at).getTime();
+      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+    });
   const href = (c: string, s: string) => `/?${new URLSearchParams({ ...(c ? { cat: c } : {}), status: s }).toString()}`;
 
   return (

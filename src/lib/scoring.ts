@@ -1,5 +1,3 @@
-// Pure scoring logic. No I/O, so it is unit tested directly.
-
 export type ResolvedCall = {
   userId: string;
   displayName: string;
@@ -8,28 +6,34 @@ export type ResolvedCall = {
   outcome: boolean;
 };
 
-/** Brier score for one call: 0 is perfect, 0.25 is a coin flip, 1 is confidently wrong. */
 export function brier(probability: number, outcome: boolean): number {
   const p = probability / 100;
   const o = outcome ? 1 : 0;
   return (p - o) ** 2;
 }
 
-/**
- * The crowd a caller is judged against: the average of everyone else's call on the
- * same question. If nobody else called it, the crowd is a coin flip (50%).
- */
+// Average of everyone else on this question. 50 if you were the only caller.
 export function crowdExcluding(probabilities: number[], own: number): number {
   if (probabilities.length <= 1) return 50;
   const sum = probabilities.reduce((a, b) => a + b, 0) - own;
   return sum / (probabilities.length - 1);
 }
 
-export type CallScore = ResolvedCall & { brier: number; crowd: number; crowdBrier: number; edge: number; correctSide: boolean };
+type CallScore = ResolvedCall & {
+  brier: number;
+  crowd: number;
+  crowdBrier: number;
+  edge: number;
+  correctSide: boolean;
+};
 
 export function scoreCalls(calls: ResolvedCall[]): CallScore[] {
   const byQuestion = new Map<string, number[]>();
-  for (const c of calls) byQuestion.set(c.questionId, [...(byQuestion.get(c.questionId) ?? []), c.probability]);
+  for (const c of calls) {
+    const probs = byQuestion.get(c.questionId);
+    if (probs) probs.push(c.probability);
+    else byQuestion.set(c.questionId, [c.probability]);
+  }
   return calls.map((c) => {
     const crowd = crowdExcluding(byQuestion.get(c.questionId)!, c.probability);
     const b = brier(c.probability, c.outcome);
@@ -45,14 +49,18 @@ export type ForecasterRecord = {
   brier: number;
   crowdBrier: number;
   edge: number; // positive means you beat the crowd
-  beatCrowd: number; // number of calls where you were closer than the crowd
+  beatCrowd: number;
   correctSide: number;
 };
 
 export function buildRecords(calls: ResolvedCall[]): ForecasterRecord[] {
   const scored = scoreCalls(calls);
   const byUser = new Map<string, CallScore[]>();
-  for (const s of scored) byUser.set(s.userId, [...(byUser.get(s.userId) ?? []), s]);
+  for (const s of scored) {
+    const list = byUser.get(s.userId);
+    if (list) list.push(s);
+    else byUser.set(s.userId, [s]);
+  }
   const records: ForecasterRecord[] = [];
   for (const [userId, list] of byUser) {
     const n = list.length;
@@ -71,14 +79,12 @@ export function buildRecords(calls: ResolvedCall[]): ForecasterRecord[] {
   return rankRecords(records);
 }
 
-/** Rank by edge over the crowd, then by raw Brier, then by volume. */
-export function rankRecords(records: ForecasterRecord[]): ForecasterRecord[] {
+function rankRecords(records: ForecasterRecord[]): ForecasterRecord[] {
   return [...records].sort((a, b) => b.edge - a.edge || a.brier - b.brier || b.resolved - a.resolved);
 }
 
-export type Bucket = { label: string; low: number; high: number; count: number; avgPredicted: number; hitRate: number };
+type Bucket = { label: string; low: number; high: number; count: number; avgPredicted: number; hitRate: number };
 
-/** Calibration: of the calls you made at ~70%, did ~70% happen? Ten buckets from 1-10% to 91-99%. */
 export function calibration(calls: { probability: number; outcome: boolean }[]): Bucket[] {
   const buckets: Bucket[] = [];
   for (let i = 0; i < 10; i++) {
@@ -98,7 +104,6 @@ export function calibration(calls: { probability: number; outcome: boolean }[]):
   return buckets;
 }
 
-/** Histogram of calls on one question, in ten 10-point bins, for the distribution chart. */
 export function distribution(probabilities: number[]): number[] {
   const bins = Array.from({ length: 10 }, () => 0);
   for (const p of probabilities) bins[Math.min(9, Math.floor((p - 1) / 10))]++;
@@ -112,7 +117,6 @@ export function questionStatus(q: { closes_at: string | Date; outcome: boolean |
   return new Date(q.closes_at).getTime() <= now.getTime() ? "closed" : "open";
 }
 
-/** Plain-English read of a Brier score. */
 export function verdict(edge: number, resolved: number): string {
   if (resolved === 0) return "No resolved calls yet.";
   if (edge > 0.05) return "You are beating the odds.";

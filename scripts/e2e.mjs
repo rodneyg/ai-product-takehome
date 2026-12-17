@@ -1,6 +1,4 @@
-// End-to-end smoke test against a running server, no browser needed.
-// It submits the same HTML forms a user would (Next renders server actions as plain forms).
-// Usage: BASE_URL=http://localhost:3000 node scripts/e2e.mjs
+// Posts the rendered forms at BASE_URL. No browser. Cleans up if DATABASE_URL is set.
 const BASE = (process.env.BASE_URL || "http://localhost:3000").replace(/\/$/, "");
 let failures = 0;
 const check = (cond, msg) => { console.log(`${cond ? "PASS" : "FAIL"} ${msg}`); if (!cond) failures++; };
@@ -20,7 +18,6 @@ class Agent {
       if (name === "bto_session") this.cookie = value ? `bto_session=${value}` : "";
     }
   }
-  // Find the form on the page that contains `marker`, then submit it with fields.
   async submit(path, marker, fields) {
     const page = await this.get(path);
     const forms = [...page.html.matchAll(/<form[^>]*>([\s\S]*?)<\/form>/g)].map((m) => m[1]);
@@ -100,7 +97,6 @@ check(!a.cookie, "sign out clears the session cookie");
 const after = await a.get("/me");
 check(after.status >= 300 && after.status < 400 && (after.location || "").includes("/signin"), "signed-out user is redirected away from /me");
 
-// Clean up this run's users and question when we can reach the database (cascades remove calls and sessions).
 if (process.env.DATABASE_URL) {
   const { neon } = await import("@neondatabase/serverless");
   const sql = neon(process.env.DATABASE_URL);

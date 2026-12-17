@@ -11,7 +11,10 @@ export type User = { id: string; email: string; display_name: string };
 export async function createSession(userId: string) {
   const token = newSessionToken();
   const expires = new Date(Date.now() + SESSION_DAYS * 24 * 3600 * 1000);
-  await sql()`insert into sessions (token_hash, user_id, expires_at) values (${hashToken(token)}, ${userId}, ${expires.toISOString()})`;
+  await sql()`
+    insert into sessions (token_hash, user_id, expires_at)
+    values (${hashToken(token)}, ${userId}, ${expires.toISOString()})
+  `;
   const jar = await cookies();
   jar.set(COOKIE, token, {
     httpOnly: true,

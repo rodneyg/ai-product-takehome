@@ -1,4 +1,4 @@
-// Applies db/schema.sql to DATABASE_URL. Usage: node --env-file=.env.local scripts/migrate.mjs
+// schema.sql has no function bodies, so splitting on a semicolon is safe.
 import { readFileSync } from "node:fs";
 import { neon } from "@neondatabase/serverless";
 
